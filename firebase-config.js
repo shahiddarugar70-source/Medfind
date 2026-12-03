@@ -1,15 +1,20 @@
 // =========================================================================
-// MedBed Live — Firebase Configuration (Pre-Configured & Ready to Deploy)
+// MedBed Live — Firebase Configuration (100% Real Cloud Database & Auth)
 // =========================================================================
+// Replace the placeholder values below with your own FREE Firebase project
+// credentials from https://console.firebase.google.com/
+// (Project Settings -> General -> Your apps -> Web app -> firebaseConfig)
+//
+// TIP: You can ALSO paste your Firebase config JSON directly inside the
+// app's "Connect Firebase" setup screen if you deploy first and configure later.
 
 export const DEFAULT_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDv9dYJLDpTj-mxV27hvzD6ZhISQp6IPLk",
-  authDomain: "medbed-live.firebaseapp.com",
-  projectId: "medbed-live",
-  storageBucket: "medbed-live.firebasestorage.app",
-  messagingSenderId: "606374220486",
-  appId: "1:606374220486:web:a403a930a99a65d5bb3dc7",
-  measurementId: "G-EPRD07RL0W"
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
 };
 
 export function getActiveFirebaseConfig() {

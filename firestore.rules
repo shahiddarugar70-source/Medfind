@@ -1,8 +1,38 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    // Users collection: users can read/write their own profile
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Hospitals collection: anyone logged in can read; authenticated admins can write
+    match /hospitals/{hospitalId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Bookings collection: patients can create & read their own; admins can read/update all
+    match /bookings/{bookingId} {
+      allow read: if request.auth != null && (
+        resource.data.patientUid == request.auth.uid ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+      allow create: if request.auth != null;
+      allow update: if request.auth != null && (
+        resource.data.patientUid == request.auth.uid ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    // Ambulance dispatches: patients can request & view theirs; admins manage all
+    match /ambulances/{dispatchId} {
+      allow read: if request.auth != null && (
+        resource.data.patientUid == request.auth.uid ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+      allow create, update: if request.auth != null;
     }
   }
 }
