@@ -1,0 +1,8 @@
+{
+  "appId": "com.medtrack.pro",
+  "appName": "MedTrack Pro",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

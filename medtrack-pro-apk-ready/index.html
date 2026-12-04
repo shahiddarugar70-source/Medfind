@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedTrack Pro — Smart Hospital Bed Finder</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .bed-tile { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .bed-tile:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.12); }
+    @media print {
+      body * { visibility: hidden !important; }
+      #printable-invoice, #printable-invoice * { visibility: visible !important; }
+      #printable-invoice {
+        position: fixed !important;
+        left: 0; top: 0; width: 100%;
+        padding: 24px; background: #fff !important;
+        box-shadow: none !important; border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION -->
+  <header class="bg-gradient-to-r from-slate-900 via-teal-900 to-teal-800 text-white sticky top-0 z-40 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center text-teal-300 text-xl shadow-inner">
+          <i class="fa-solid fa-hospital"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight leading-tight">MedTrack Pro</h1>
+          <p class="text-xs text-teal-200/90">Smart Multi-Hospital Bed Finder • 24/7 Live</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <button onclick="openCloudModal()" class="flex items-center gap-2 text-xs font-medium bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-1.5 rounded-full transition" title="Configure 24/7 Firebase Cloud Sync">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="sync-label">Local Real-Time Sync</span>
+        </button>
+        <span id="nav-user-pill" class="hidden text-xs font-semibold bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-full text-slate-200"></span>
+        <button id="nav-logout-btn" onclick="logout()" class="hidden text-xs font-semibold bg-rose-600 hover:bg-rose-700 px-3.5 py-1.5 rounded-lg transition">
+          <i class="fa-solid fa-right-from-bracket mr-1"></i>Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 flex-1">
+
+    <!-- ==================== 1. AUTH VIEW ==================== -->
+    <section id="view-auth">
+      <div class="text-center max-w-2xl mx-auto mb-8">
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-100 px-3 py-1 rounded-full mb-3">
+          <i class="fa-solid fa-bolt"></i> Real-Time Multi-Hospital Bed Availability
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Find Empty Hospital Beds Instantly</h2>
+        <p class="text-sm text-slate-600 mt-2">
+          Standardized <strong>3-Floor × 10-Room (68 Beds/Floor • 204 Beds/Hospital)</strong> live tracker across 6 Davanagere hospitals with strict patient privacy.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+        <!-- PATIENT / FAMILY LOGIN -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-7 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">
+                <i class="fa-solid fa-users mr-1"></i> Patient & Family Portal
+              </span>
+              <span class="text-xs text-slate-400">Read-Only • Privacy Safe</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900">Patient / Family Login</h3>
+            <p class="text-sm text-slate-500 mt-1 mb-5">
+              Sign in to browse all 6 hospitals and view <strong>only empty/available beds</strong> with floor, ward, room number, and daily INR tariff.
+            </p>
+            <form onsubmit="handlePatientLogin(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                <input id="p-login-name" type="text" required placeholder="e.g., Rahul Sharma" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number</label>
+                <input id="p-login-phone" type="tel" required placeholder="e.g., 9876543210" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+              </div>
+              <div class="flex flex-wrap gap-2.5 pt-1">
+                <button type="submit" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition">
+                  <i class="fa-solid fa-magnifying-glass mr-1.5"></i>Sign In & Browse Hospitals
+                </button>
+                <button type="button" onclick="quickGuestLogin()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold py-2.5 px-4 rounded-xl transition">
+                  Quick Guest
+                </button>
+              </div>
+            </form>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500 flex items-center gap-2">
+            <i class="fa-solid fa-shield-halved text-teal-600"></i>
+            Patient records are strictly hidden. Only vacant beds are shown.
+          </div>
+        </div>
+
+        <!-- HOSPITAL STAFF ADMIN LOGIN -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-7">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs font-bold bg-blue-100 text-blue-800 px-3 py-1 rounded-full">
+              <i class="fa-solid fa-user-doctor mr-1"></i> Hospital Staff Admin
+            </span>
+            <span class="text-xs text-slate-400">Doctor / Nurse / Compounder</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-900">Hospital Staff Login</h3>
+          <p class="text-sm text-slate-500 mt-1 mb-5">
+            Select your hospital <strong>before logging in</strong> to manage beds, admissions, transfers, billing, and housekeeping.
+          </p>
+          <form onsubmit="handleStaffLogin(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Select Hospital</label>
+              <select id="s-login-hospital" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 outline-none"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Staff Role</label>
+                <select id="s-login-role" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                  <option value="Doctor">Doctor</option>
+                  <option value="Nurse">Nurse</option>
+                  <option value="Compounder">Compounder</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Staff ID</label>
+                <input id="s-login-id" type="text" required placeholder="DOC101" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+              <input id="s-login-pass" type="password" required placeholder="staff123" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition">
+              <i class="fa-solid fa-lock-open mr-1.5"></i>Login to Admin Dashboard
+            </button>
+          </form>
+
+          <div class="mt-4 bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3">
+            <p class="text-xs font-semibold text-slate-600 mb-2">One-Click Demo Credentials (Password: <code class="bg-white px-1.5 py-0.5 rounded border">staff123</code>):</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="fillDemoStaff('DOC101','Doctor')" class="text-xs font-semibold bg-white hover:border-blue-500 hover:text-blue-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">Doctor (DOC101)</button>
+              <button type="button" onclick="fillDemoStaff('NUR202','Nurse')" class="text-xs font-semibold bg-white hover:border-blue-500 hover:text-blue-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">Nurse (NUR202)</button>
+              <button type="button" onclick="fillDemoStaff('CMP303','Compounder')" class="text-xs font-semibold bg-white hover:border-blue-500 hover:text-blue-600 border border-slate-200 px-2.5 py-1 rounded-lg transition">Compounder (CMP303)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. PATIENT / FAMILY PORTAL ==================== -->
+    <section id="view-patient" class="hidden">
+      <!-- STEP 1: HOSPITAL DIRECTORY -->
+      <div id="patient-dir-panel">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Select a Hospital</h2>
+            <p class="text-sm text-slate-500">Live empty bed availability across 6 Davanagere hospitals. Click any hospital to view vacant beds.</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-6 flex flex-wrap items-center gap-3 shadow-sm">
+          <div class="relative flex-1 min-w-[220px]">
+            <i class="fa-solid fa-search text-slate-400 absolute left-3.5 top-3 text-sm"></i>
+            <input id="dir-search" type="text" oninput="renderPatientDirectory()" placeholder="Search hospital name or area..." class="w-full pl-9 pr-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <select id="dir-filter" onchange="renderPatientDirectory()" class="px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="all">All Hospitals</option>
+            <option value="personal">Has 1-Bed Personal Rooms Free</option>
+            <option value="icu">Has 5-Bed ICU / Semi-Private Free</option>
+            <option value="budget">Budget Friendly (≤ ₹1,000/day)</option>
+          </select>
+        </div>
+
+        <div id="patient-dir-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+
+      <!-- STEP 2: SELECTED HOSPITAL EMPTY BEDS -->
+      <div id="patient-beds-panel" class="hidden">
+        <div class="mb-5">
+          <button onclick="backToDirectory()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 px-3 py-1.5 rounded-lg mb-3 transition">
+            <i class="fa-solid fa-arrow-left"></i> Back to All Hospitals
+          </button>
+          <h2 id="p-hosp-title" class="text-2xl font-extrabold text-slate-900"></h2>
+          <p id="p-hosp-sub" class="text-sm text-slate-500"></p>
+        </div>
+
+        <div id="p-kpi-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5"></div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-6 flex flex-wrap items-center gap-4 shadow-sm">
+          <div class="flex gap-1.5">
+            <button id="p-fbtn-1" onclick="setPatientFloor(1)" class="px-3.5 py-2 text-xs font-bold rounded-xl border transition">Floor 1</button>
+            <button id="p-fbtn-2" onclick="setPatientFloor(2)" class="px-3.5 py-2 text-xs font-bold rounded-xl border transition">Floor 2</button>
+            <button id="p-fbtn-3" onclick="setPatientFloor(3)" class="px-3.5 py-2 text-xs font-bold rounded-xl border transition">Floor 3</button>
+          </div>
+          <select id="p-type-filter" onchange="renderPatientBeds()" class="px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white outline-none">
+            <option value="all">All Room Types</option>
+            <option value="general">10-Bed General Ward (X01–X06)</option>
+            <option value="personal">1-Bed Personal Private (X07–X09)</option>
+            <option value="icu">5-Bed Semi-Private / ICU (X10)</option>
+          </select>
+          <div class="flex items-center gap-2.5 text-xs sm:text-sm ml-auto">
+            <span class="font-semibold text-slate-600">Max Budget:</span>
+            <input id="p-budget-slider" type="range" min="500" max="10000" step="250" value="10000" oninput="renderPatientBeds()" class="accent-teal-700" />
+            <span id="p-budget-val" class="font-bold text-teal-700 min-w-[85px]">₹10,000/day</span>
+          </div>
+        </div>
+
+        <div id="p-rooms-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. STAFF ADMIN DASHBOARD ==================== -->
+    <section id="view-admin" class="hidden">
+      <div class="mb-5">
+        <h2 id="a-hosp-title" class="text-2xl font-extrabold text-slate-900"></h2>
+        <p id="a-hosp-sub" class="text-sm text-slate-500"></p>
+      </div>
+
+      <div id="a-kpi-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-6"></div>
+
+      <!-- 5 TABS -->
+      <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3 mb-5">
+        <button id="atab-beds" onclick="setAdminTab('beds')" class="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl border transition"><i class="fa-solid fa-bed mr-1.5"></i>Bed Management</button>
+        <button id="atab-billing" onclick="setAdminTab('billing')" class="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl border transition"><i class="fa-solid fa-file-invoice-dollar mr-1.5"></i>Billing & Revenue</button>
+        <button id="atab-analytics" onclick="setAdminTab('analytics')" class="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl border transition"><i class="fa-solid fa-chart-pie mr-1.5"></i>Analytics</button>
+        <button id="atab-housekeeping" onclick="setAdminTab('housekeeping')" class="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl border transition"><i class="fa-solid fa-broom mr-1.5"></i>Housekeeping</button>
+        <button id="atab-logs" onclick="setAdminTab('logs')" class="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl border transition"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Activity Log</button>
+      </div>
+
+      <!-- TAB 1: BED MANAGEMENT -->
+      <div id="apanel-beds">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-5 flex flex-wrap items-center gap-3 shadow-sm">
+          <div class="flex gap-1.5">
+            <button id="a-fbtn-1" onclick="setAdminFloor(1)" class="px-3.5 py-2 text-xs font-bold rounded-xl border transition">Floor 1</button>
+            <button id="a-fbtn-2" onclick="setAdminFloor(2)" class="px-3.5 py-2 text-xs font-bold rounded-xl border transition">Floor 2</button>
+            <button id="a-fbtn-3" onclick="setAdminFloor(3)" class="px-3.5 py-2 text-xs font-bold rounded-xl border transition">Floor 3</button>
+          </div>
+          <select id="a-type-filter" onchange="renderAdmin()" class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white">
+            <option value="all">All Room Types</option>
+            <option value="general">10-Bed General (X01–X06)</option>
+            <option value="personal">1-Bed Personal (X07–X09)</option>
+            <option value="icu">5-Bed ICU (X10)</option>
+          </select>
+          <select id="a-status-filter" onchange="renderAdmin()" class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white">
+            <option value="all">All Statuses</option>
+            <option value="available">Available</option>
+            <option value="occupied">Occupied</option>
+            <option value="reserved">Reserved</option>
+            <option value="cleaning">Cleaning</option>
+          </select>
+          <input id="a-search" type="text" oninput="renderAdmin()" placeholder="Search room, bed, patient..." class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl flex-1 min-w-[180px]" />
+          <div class="flex items-center gap-3 text-xs font-semibold text-slate-600">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-300 inline-block"></span>Available</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-300 inline-block"></span>Occupied</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-300 inline-block"></span>Reserved</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-sky-300 inline-block"></span>Cleaning</span>
+          </div>
+        </div>
+        <div id="a-rooms-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+      </div>
+
+      <!-- TAB 2: BILLING -->
+      <div id="apanel-billing" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
+            <h3 class="font-bold text-slate-900">Active Running Patient Bills</h3>
+            <button onclick="exportBillingCSV()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition">
+              <i class="fa-solid fa-download mr-1.5"></i>Export Billing CSV
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                <tr><th class="px-4 py-3">Patient</th><th class="px-4 py-3">Bed</th><th class="px-4 py-3">Tariff</th><th class="px-4 py-3">Total</th><th class="px-4 py-3">Paid</th><th class="px-4 py-3">Balance</th><th class="px-4 py-3">Action</th></tr>
+              </thead>
+              <tbody id="a-bills-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="px-5 py-4 border-b border-slate-200">
+            <h3 class="font-bold text-slate-900">Discharged Invoice History</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                <tr><th class="px-4 py-3">Invoice No</th><th class="px-4 py-3">Patient</th><th class="px-4 py-3">Bed</th><th class="px-4 py-3">Total Bill</th><th class="px-4 py-3">Discharged At</th><th class="px-4 py-3">Receipt</th></tr>
+              </thead>
+              <tbody id="a-invoices-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ANALYTICS -->
+      <div id="apanel-analytics" class="hidden grid md:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="font-bold text-slate-900 mb-4">Occupancy & Daily Revenue by Room Type</h3>
+          <div id="a-analytics-types" class="space-y-4"></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="font-bold text-slate-900 mb-4">Occupancy by Floor (68 Beds Each)</h3>
+          <div id="a-analytics-floors" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: HOUSEKEEPING -->
+      <div id="apanel-housekeeping" class="hidden bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <div class="px-5 py-4 border-b border-slate-200">
+          <h3 class="font-bold text-slate-900">Housekeeping & Sanitization Queue</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr><th class="px-4 py-3">Bed Code</th><th class="px-4 py-3">Location</th><th class="px-4 py-3">Ward</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Action</th></tr>
+            </thead>
+            <tbody id="a-hk-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 5: LOGS -->
+      <div id="apanel-logs" class="hidden bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <div class="px-5 py-4 border-b border-slate-200">
+          <h3 class="font-bold text-slate-900">Staff Audit & Activity Log</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr><th class="px-4 py-3">Timestamp</th><th class="px-4 py-3">Staff Member</th><th class="px-4 py-3">Action</th></tr>
+            </thead>
+            <tbody id="a-logs-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL -->
+  <div id="app-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900"></h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="app-toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-xl"></div>
+
+  <script>
+    // ==================== MASTER DATA ====================
+    const HOSPITALS = [
+      { id: "bapuji", name: "Bapuji Hospital", address: "MCC B Block, Davanagere", phone: "+91 8192-231212", type: "Teaching & Multi-Specialty", rates: { general: 800, personal: 3200, icu: 5500 } },
+      { id: "ssims", name: "SSIMS–SPARSH Hospital", address: "NH-4 Bypass Road, Davanagere", phone: "+91 8192-266300", type: "Super Specialty & Trauma", rates: { general: 1200, personal: 4500, icu: 7500 } },
+      { id: "narayana", name: "SS Narayana Health Super Specialty", address: "Jnanashankara, NH-4, Davanagere", phone: "+91 8192-266400", type: "Cardiac & Super Specialty", rates: { general: 1400, personal: 5000, icu: 8500 } },
+      { id: "chigateri", name: "Chigateri District Hospital", address: "PB Road, Near Bus Stand, Davanagere", phone: "+91 8192-230108", type: "Government District Hospital", rates: { general: 250, personal: 1200, icu: 2000 } },
+      { id: "vishwas", name: "Vishwas Super Speciality Hospital", address: "Vidyanagar, Davanagere", phone: "+91 8192-244555", type: "Multi-Specialty Hospital", rates: { general: 1000, personal: 3800, icu: 6200 } },
+      { id: "citycentral", name: "City Central Hospital", address: "PJ Extension, Davanagere", phone: "+91 8192-221888", type: "General & Emergency Care", rates: { general: 900, personal: 3500, icu: 5800 } }
+    ];
+
+    const STAFF_ACCOUNTS = [
+      { id: "DOC101", pass: "staff123", name: "Dr. Rajesh Kulkarni", role: "Doctor" },
+      { id: "NUR202", pass: "staff123", name: "Nurse Kavitha Rao", role: "Nurse" },
+      { id: "CMP303", pass: "staff123", name: "Ramesh Gowda", role: "Compounder" }
+    ];
+
+    const AMENITIES = {
+      general: ["Shared Ward", "24/7 Nursing Station", "Central Oxygen Point", "Visitor Chair"],
+      personal: ["Private AC Room", "Attached Washroom", "Attendant Sofa Bed", "TV & Wi-Fi", "Dedicated Nurse Call"],
+      icu: ["Multipara Monitor", "Ventilator Ready", "Central Oxygen & Suction", "1:2 ICU Nursing", "24/7 Intensivist"]
+    };
+
+    const SAMPLE_PATIENTS = ["Aarav Sharma", "Lakshmi Devi", "Mohammed Irfan", "Sunita Patil", "Basavaraj Naik", "Priya Deshpande", "Raghavendra M.", "Meenakshi Kulkarni", "Syed Salman", "Deepa Hegde", "Naveen Kumar", "Anitha Shetty"];
+    const SAMPLE_CONDITIONS = ["Viral Fever", "Post-Op Recovery", "Orthopedic Care", "Respiratory Observation", "Cardiac Monitoring", "Dengue Recovery"];
+
+    const STORAGE_KEY = "medtrack_pro_vercel_v1";
+    const SESSION_KEY = "medtrack_pro_session_v1";
+    const FB_CFG_KEY = "medtrack_pro_firebase_cfg";
+
+    let appData = {};
+    let session = null;
+    let adminTab = "beds";
+    let adminFloor = 1;
+    let patientHospitalId = null;
+    let patientFloor = 1;
+
+    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("medtrack_pro_sync") : null;
+    let fsDb = null, fsMods = null, cloudEnabled = false;
+
+    function generateHospital(h) {
+      const beds = [];
+      let seed = h.id.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
+      const rand = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+
+      for (let floor = 1; floor <= 3; floor++) {
+        for (let r = 1; r <= 10; r++) {
+          const roomNum = `${floor}${String(r).padStart(2, "0")}`;
+          const roomType = r <= 6 ? "general" : (r <= 9 ? "personal" : "icu");
+          const wardName = roomType === "general" ? `Floor ${floor} General Ward` : (roomType === "personal" ? `Floor ${floor} Personal Private` : `Floor ${floor} Semi-Private / ICU`);
+          const bedCount = roomType === "general" ? 10 : (roomType === "personal" ? 1 : 5);
+          const rate = h.rates[roomType];
+
+          for (let b = 1; b <= bedCount; b++) {
+            const bedCode = `R${roomNum}-B${b}`;
+            const p = rand();
+            let status = "available", patient = null;
+            if (p < 0.34) {
+              status = "occupied";
+              const days = Math.floor(rand() * 4) + 1;
+              const extra = Math.floor(rand() * 3) * 400;
+              patient = {
+                name: SAMPLE_PATIENTS[Math.floor(rand() * SAMPLE_PATIENTS.length)],
+                age: Math.floor(rand() * 55) + 18,
+                phone: "98" + String(Math.floor(10000000 + rand() * 89999999)),
+                condition: SAMPLE_CONDITIONS[Math.floor(rand() * SAMPLE_CONDITIONS.length)],
+                days,
+                extraCharges: extra ? [{ desc: "Labs & Medicines", amount: extra }] : [],
+                paidAmount: Math.round(rate * days * 0.5)
+              };
+            } else if (p < 0.40) {
+              status = "reserved";
+            } else if (p < 0.44) {
+              status = "cleaning";
+            }
+            beds.push({ id: `${h.id}_${bedCode}`, hospitalId: h.id, floor, roomNumber: roomNum, roomType, wardName, bedNumber: `B${b}`, bedCode, dailyRate: rate, status, patient });
+          }
+        }
+      }
+      return { hospitalId: h.id, beds, invoices: [], logs: [{ time: new Date().toLocaleString(), staff: "SYSTEM", role: "System", action: `Initialized 204 standardized beds for ${h.name}` }] };
+    }
+
+    function loadData() {
+      try { appData = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { appData = {}; }
+      let changed = false;
+      HOSPITALS.forEach(h => {
+        if (!appData[h.id] || !appData[h.id].beds || appData[h.id].beds.length !== 204) {
+          appData[h.id] = generateHospital(h);
+          changed = true;
+        }
+      });
+      if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    }
+
+    async function saveHospital(hId) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      if (channel) channel.postMessage({ type: "SYNC" });
+      if (cloudEnabled && fsDb && fsMods) {
+        try { await fsMods.setDoc(fsMods.doc(fsDb, "hospitals", hId), appData[hId]); } catch (e) { console.warn(e); }
+      }
+    }
+
+    async function initFirebaseIfConfigured() {
+      let cfg = null;
+      try { cfg = JSON.parse(localStorage.getItem(FB_CFG_KEY) || "null"); } catch {}
+      if (!cfg || !cfg.apiKey || !cfg.projectId) return;
+      try {
+        const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+        const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+        const fbApp = appMod.initializeApp(cfg);
+        fsDb = fsMod.getFirestore(fbApp);
+        fsMods = fsMod;
+        cloudEnabled = true;
+        document.getElementById("sync-label").textContent = "Firebase Cloud Live";
+        document.getElementById("sync-dot").className = "w-2 h-2 rounded-full bg-sky-400 animate-pulse";
+        HOSPITALS.forEach(h => {
+          const ref = fsMod.doc(fsDb, "hospitals", h.id);
+          fsMod.onSnapshot(ref, snap => {
+            if (snap.exists()) {
+              appData[h.id] = snap.data();
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+              renderRoute();
+            } else {
+              fsMod.setDoc(ref, appData[h.id]).catch(() => {});
+            }
+          });
+        });
+      } catch (e) {
+        console.warn("Firebase fallback to Local Sync:", e);
+      }
+    }
+
+    // ==================== AUTH ====================
+    function fillDemoStaff(id, role) {
+      const sel = document.getElementById("s-login-hospital");
+      if (!sel.value) sel.value = "bapuji";
+      document.getElementById("s-login-role").value = role;
+      document.getElementById("s-login-id").value = id;
+      document.getElementById("s-login-pass").value = "staff123";
+    }
+
+    function handleStaffLogin(e) {
+      e.preventDefault();
+      const hId = document.getElementById("s-login-hospital").value;
+      const role = document.getElementById("s-login-role").value;
+      const id = document.getElementById("s-login-id").value.trim().toUpperCase();
+      const pass = document.getElementById("s-login-pass").value;
+      const acc = STAFF_ACCOUNTS.find(a => a.id === id && a.pass === pass && a.role === role);
+      if (!hId) return toast("Please select your hospital first.");
+      if (!acc) return toast("Invalid credentials or role. Try DOC101 / NUR202 / CMP303 with staff123.");
+      session = { type: "admin", hospitalId: hId, staffId: acc.id, staffName: acc.name, staffRole: acc.role };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      adminTab = "beds"; adminFloor = 1;
+      renderRoute();
+      toast(`Logged in as ${acc.name} (${acc.role})`);
+    }
+
+    function handlePatientLogin(e) {
+      e.preventDefault();
+      session = { type: "patient", name: document.getElementById("p-login-name").value.trim() || "Family Visitor" };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      patientHospitalId = null;
+      renderRoute();
+    }
+
+    function quickGuestLogin() {
+      session = { type: "patient", name: "Guest Family Member" };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      patientHospitalId = null;
+      renderRoute();
+    }
+
+    function logout() {
+      session = null; patientHospitalId = null;
+      sessionStorage.removeItem(SESSION_KEY);
+      renderRoute();
+    }
+
+    function getHosp(id) { return HOSPITALS.find(h => h.id === id) || HOSPITALS[0]; }
+
+    function renderRoute() {
+      const authEl = document.getElementById("view-auth");
+      const patEl = document.getElementById("view-patient");
+      const admEl = document.getElementById("view-admin");
+      const pill = document.getElementById("nav-user-pill");
+      const out = document.getElementById("nav-logout-btn");
+
+      if (!session) {
+        authEl.classList.remove("hidden"); patEl.classList.add("hidden"); admEl.classList.add("hidden");
+        pill.classList.add("hidden"); out.classList.add("hidden");
+        return;
+      }
+      authEl.classList.add("hidden"); pill.classList.remove("hidden"); out.classList.remove("hidden");
+      if (session.type === "admin") {
+        pill.textContent = `${session.staffName} (${session.staffRole}) • ${getHosp(session.hospitalId).name}`;
+        admEl.classList.remove("hidden"); patEl.classList.add("hidden");
+        renderAdmin();
+      } else {
+        pill.textContent = `Patient / Family • ${session.name}`;
+        patEl.classList.remove("hidden"); admEl.classList.add("hidden");
+        renderPatient();
+      }
+    }
+
+    // ==================== PATIENT PORTAL ====================
+    function renderPatient() {
+      if (!patientHospitalId) {
+        document.getElementById("patient-dir-panel").classList.remove("hidden");
+        document.getElementById("patient-beds-panel").classList.add("hidden");
+        renderPatientDirectory();
+      } else {
+        document.getElementById("patient-dir-panel").classList.add("hidden");
+        document.getElementById("patient-beds-panel").classList.remove("hidden");
+        renderPatientBeds();
+      }
+    }
+
+    function renderPatientDirectory() {
+      const q = (document.getElementById("dir-search").value || "").toLowerCase();
+      const f = document.getElementById("dir-filter").value;
+      const items = HOSPITALS.map(h => {
+        const avail = appData[h.id].beds.filter(b => b.status === "available");
+        return {
+          h,
+          total: avail.length,
+          gen: avail.filter(b => b.roomType === "general").length,
+          per: avail.filter(b => b.roomType === "personal").length,
+          icu: avail.filter(b => b.roomType === "icu").length,
+          minRate: avail.length ? Math.min(...avail.map(b => b.dailyRate)) : h.rates.general
+        };
+      }).filter(x => {
+        if (q && !x.h.name.toLowerCase().includes(q) && !x.h.address.toLowerCase().includes(q)) return false;
+        if (f === "personal" && x.per === 0) return false;
+        if (f === "icu" && x.icu === 0) return false;
+        if (f === "budget" && x.minRate > 1000) return false;
+        return true;
+      });
+
+      document.getElementById("patient-dir-grid").innerHTML = items.map(x => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-teal-500 hover:shadow-md transition flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex justify-between items-start gap-2">
+              <h3 class="font-bold text-slate-900 text-base">${x.h.name}</h3>
+              <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${x.total ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${x.total} / 204 Empty</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">${x.h.type} • ${x.h.address}</p>
+            <p class="text-xs text-slate-500 mt-0.5"><i class="fa-solid fa-phone text-teal-600 mr-1"></i>${x.h.phone}</p>
+            <div class="flex flex-wrap gap-1.5 mt-3">
+              <span class="text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">10-Bed General: ${x.gen}</span>
+              <span class="text-[11px] font-semibold bg-violet-100 text-violet-800 px-2 py-0.5 rounded-md">1-Bed Personal: ${x.per}</span>
+              <span class="text-[11px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">5-Bed ICU: ${x.icu}</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+            <div>
+              <span class="block text-[11px] text-slate-400">Starts from</span>
+              <span class="text-base font-extrabold text-teal-700">₹${x.minRate.toLocaleString("en-IN")}/day</span>
+            </div>
+            <button onclick="openPatientHospital('${x.h.id}')" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">View Empty Beds →</button>
+          </div>
+        </div>
+      `).join("") || `<div class="col-span-full bg-white rounded-2xl p-6 text-center text-slate-500">No hospitals match your filter.</div>`;
+    }
+
+    function openPatientHospital(hId) { patientHospitalId = hId; patientFloor = 1; renderPatient(); }
+    function backToDirectory() { patientHospitalId = null; renderPatient(); }
+    function setPatientFloor(f) { patientFloor = f; renderPatientBeds(); }
+
+    function renderPatientBeds() {
+      const h = getHosp(patientHospitalId);
+      const maxBudget = Number(document.getElementById("p-budget-slider").value);
+      document.getElementById("p-budget-val").textContent = `₹${maxBudget.toLocaleString("en-IN")}/day`;
+      const typeF = document.getElementById("p-type-filter").value;
+
+      document.getElementById("p-hosp-title").textContent = h.name;
+      document.getElementById("p-hosp-sub").textContent = `${h.address} • ${h.phone} • Displaying ONLY vacant/empty beds`;
+
+      [1, 2, 3].forEach(f => {
+        const btn = document.getElementById(`p-fbtn-${f}`);
+        btn.className = f === patientFloor
+          ? "px-3.5 py-2 text-xs font-bold rounded-xl border bg-teal-700 text-white border-teal-700"
+          : "px-3.5 py-2 text-xs font-bold rounded-xl border bg-white text-slate-600 border-slate-300 hover:bg-slate-50";
+      });
+
+      const allAvail = appData[h.id].beds.filter(b => b.status === "available");
+      const floorAvail = allAvail.filter(b => b.floor === patientFloor && b.dailyRate <= maxBudget && (typeF === "all" || b.roomType === typeF));
+      const minRate = allAvail.length ? Math.min(...allAvail.map(b => b.dailyRate)) : 0;
+
+      document.getElementById("p-kpi-grid").innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-xs font-bold uppercase text-slate-400">Hospital Empty Beds</div><div class="text-2xl font-extrabold text-emerald-600 mt-1">${allAvail.length}</div><div class="text-xs text-slate-500">Out of 204 beds</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-xs font-bold uppercase text-slate-400">Empty on Floor ${patientFloor}</div><div class="text-2xl font-extrabold text-slate-900 mt-1">${floorAvail.length}</div><div class="text-xs text-slate-500">Matching your filters</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-xs font-bold uppercase text-slate-400">Starting Tariff</div><div class="text-2xl font-extrabold text-teal-700 mt-1">₹${minRate.toLocaleString("en-IN")}</div><div class="text-xs text-slate-500">Per day</div></div>
+      `;
+
+      let html = "";
+      for (let r = 1; r <= 10; r++) {
+        const roomNum = `${patientFloor}${String(r).padStart(2, "0")}`;
+        const rType = r <= 6 ? "general" : (r <= 9 ? "personal" : "icu");
+        if (typeF !== "all" && rType !== typeF) continue;
+        const beds = floorAvail.filter(b => b.roomNumber === roomNum);
+        const topBorder = rType === "personal" ? "border-t-violet-600" : (rType === "icu" ? "border-t-rose-600" : "border-t-teal-600");
+        const label = rType === "general" ? "10-Bed General Ward" : (rType === "personal" ? "1-Bed Personal Private" : "5-Bed Semi-Private / ICU");
+        const rate = beds.length ? beds[0].dailyRate : h.rates[rType];
+
+        html += `
+          <div class="bg-white rounded-2xl border border-slate-200 border-t-4 ${topBorder} p-4 shadow-sm">
+            <div class="flex justify-between items-start mb-1.5">
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">Room ${roomNum}</h4>
+                <p class="text-[11px] text-slate-500">Floor ${patientFloor} • ${label}</p>
+              </div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${beds.length ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${beds.length} Empty</span>
+            </div>
+            <div class="text-xs font-bold text-teal-700 mb-3">₹${rate.toLocaleString("en-IN")} / day</div>
+            ${beds.length ? `
+              <div class="grid grid-cols-5 gap-1.5">
+                ${beds.map(b => `<button onclick="openPatientBedDetail('${b.id}')" class="bed-tile bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 text-xs font-bold py-2 rounded-lg">${b.bedNumber}</button>`).join("")}
+              </div>
+            ` : `<p class="text-xs text-slate-400 py-2">No vacant beds matching filters.</p>`}
+          </div>
+        `;
+      }
+      document.getElementById("p-rooms-grid").innerHTML = html;
+    }
+
+    function openPatientBedDetail(bedId) {
+      const h = getHosp(patientHospitalId);
+      const b = appData[h.id].beds.find(x => x.id === bedId);
+      if (!b || b.status !== "available") return;
+      showModal(`Empty Bed Details — ${b.bedCode}`, `
+        <div class="space-y-3 text-sm">
+          <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold px-3.5 py-2.5 rounded-xl">
+            <i class="fa-solid fa-circle-check mr-1.5"></i>Currently Empty & Ready for Admission
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs sm:text-sm bg-slate-50 p-3.5 rounded-xl">
+            <div><span class="text-slate-500 block text-xs">Hospital</span><strong>${h.name}</strong></div>
+            <div><span class="text-slate-500 block text-xs">Daily Tariff</span><strong class="text-teal-700">₹${b.dailyRate.toLocaleString("en-IN")}/day</strong></div>
+            <div><span class="text-slate-500 block text-xs">Floor & Ward</span><strong>Floor ${b.floor} • ${b.wardName}</strong></div>
+            <div><span class="text-slate-500 block text-xs">Room & Bed</span><strong>Room ${b.roomNumber} • Bed ${b.bedNumber}</strong></div>
+          </div>
+          <div>
+            <p class="text-xs font-bold uppercase text-slate-500 mb-1.5">Included Amenities</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${(AMENITIES[b.roomType] || []).map(a => `<span class="text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">${a}</span>`).join("")}
+            </div>
+          </div>
+          <p class="text-xs text-slate-500 pt-2 border-t border-slate-100">
+            Call admission desk at <strong>${h.phone}</strong> and quote <strong>Room ${b.roomNumber}, Bed ${b.bedNumber}</strong>.
+          </p>
+        </div>
+      `);
+    }
+
+    // ==================== ADMIN DASHBOARD ====================
+    function setAdminTab(t) { adminTab = t; renderAdmin(); }
+    function setAdminFloor(f) { adminFloor = f; renderAdmin(); }
+
+    function calcBill(b) {
+      if (!b.patient) return 0;
+      const extra = (b.patient.extraCharges || []).reduce((s, c) => s + Number(c.amount || 0), 0);
+      return b.dailyRate * Math.max(1, Number(b.patient.days || 1)) + extra;
+    }
+
+    function renderAdmin() {
+      const h = getHosp(session.hospitalId);
+      const data = appData[h.id];
+      const beds = data.beds;
+
+      document.getElementById("a-hosp-title").textContent = `${h.name} — Admin Control Center`;
+      document.getElementById("a-hosp-sub").textContent = `${h.address} • 3 Floors • 30 Rooms • 204 Standardized Beds`;
+
+      const avail = beds.filter(b => b.status === "available").length;
+      const occ = beds.filter(b => b.status === "occupied").length;
+      const res = beds.filter(b => b.status === "reserved").length;
+      const cln = beds.filter(b => b.status === "cleaning").length;
+      const rev = beds.filter(b => b.status === "occupied").reduce((s, b) => s + calcBill(b), 0);
+
+      document.getElementById("a-kpi-grid").innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-[11px] font-bold uppercase text-slate-400">Total Beds</div><div class="text-2xl font-extrabold mt-1">${beds.length}</div><div class="text-xs text-slate-500">3 Floors × 68</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-[11px] font-bold uppercase text-slate-400">Available</div><div class="text-2xl font-extrabold text-emerald-600 mt-1">${avail}</div><div class="text-xs text-slate-500">Live to Patients</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-[11px] font-bold uppercase text-slate-400">Occupied</div><div class="text-2xl font-extrabold text-rose-600 mt-1">${occ}</div><div class="text-xs text-slate-500">${((occ/beds.length)*100).toFixed(1)}% Rate</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-[11px] font-bold uppercase text-slate-400">Res / Clean</div><div class="text-2xl font-extrabold text-amber-600 mt-1">${res} / ${cln}</div><div class="text-xs text-slate-500">Holds & Queue</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm col-span-2 sm:col-span-1"><div class="text-[11px] font-bold uppercase text-slate-400">Running Billing</div><div class="text-2xl font-extrabold text-teal-700 mt-1">₹${rev.toLocaleString("en-IN")}</div><div class="text-xs text-slate-500">Active Patients</div></div>
+      `;
+
+      ["beds", "billing", "analytics", "housekeeping", "logs"].forEach(t => {
+        document.getElementById(`atab-${t}`).className = t === adminTab
+          ? "px-4 py-2 text-xs sm:text-sm font-bold rounded-xl border bg-teal-700 text-white border-teal-700"
+          : "px-4 py-2 text-xs sm:text-sm font-bold rounded-xl border bg-white text-slate-600 border-slate-300 hover:bg-slate-50";
+        document.getElementById(`apanel-${t}`).classList.toggle("hidden", t !== adminTab);
+      });
+
+      if (adminTab === "beds") renderAdminBeds(data);
+      if (adminTab === "billing") renderAdminBilling(data);
+      if (adminTab === "analytics") renderAdminAnalytics(data);
+      if (adminTab === "housekeeping") renderAdminHK(data);
+      if (adminTab === "logs") renderAdminLogs(data);
+    }
+
+    function renderAdminBeds(data) {
+      [1, 2, 3].forEach(f => {
+        document.getElementById(`a-fbtn-${f}`).className = f === adminFloor
+          ? "px-3.5 py-2 text-xs font-bold rounded-xl border bg-teal-700 text-white border-teal-700"
+          : "px-3.5 py-2 text-xs font-bold rounded-xl border bg-white text-slate-600 border-slate-300 hover:bg-slate-50";
+      });
+      const typeF = document.getElementById("a-type-filter").value;
+      const statF = document.getElementById("a-status-filter").value;
+      const q = (document.getElementById("a-search").value || "").toLowerCase();
+      const fBeds = data.beds.filter(b => b.floor === adminFloor);
+
+      const tileColors = {
+        available: "bg-emerald-100 text-emerald-900 border-emerald-300",
+        occupied: "bg-rose-100 text-rose-900 border-rose-300",
+        reserved: "bg-amber-100 text-amber-900 border-amber-300",
+        cleaning: "bg-sky-100 text-sky-900 border-sky-300"
+      };
+
+      let html = "";
+      for (let r = 1; r <= 10; r++) {
+        const roomNum = `${adminFloor}${String(r).padStart(2, "0")}`;
+        const rType = r <= 6 ? "general" : (r <= 9 ? "personal" : "icu");
+        if (typeF !== "all" && rType !== typeF) continue;
+        let rBeds = fBeds.filter(b => b.roomNumber === roomNum);
+        const freeCount = rBeds.filter(b => b.status === "available").length;
+        const cap = rType === "general" ? 10 : (rType === "personal" ? 1 : 5);
+        if (statF !== "all") rBeds = rBeds.filter(b => b.status === statF);
+        if (q) rBeds = rBeds.filter(b => b.bedCode.toLowerCase().includes(q) || b.roomNumber.includes(q) || (b.patient && b.patient.name.toLowerCase().includes(q)));
+
+        const topBorder = rType === "personal" ? "border-t-violet-600" : (rType === "icu" ? "border-t-rose-600" : "border-t-teal-600");
+        const label = rType === "general" ? "10-Bed General" : (rType === "personal" ? "1-Bed Personal" : "5-Bed ICU");
+
+        html += `
+          <div class="bg-white rounded-2xl border border-slate-200 border-t-4 ${topBorder} p-4 shadow-sm">
+            <div class="flex justify-between items-start mb-3">
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">Room ${roomNum}</h4>
+                <p class="text-[11px] text-slate-500">${label}</p>
+              </div>
+              <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">${freeCount}/${cap} Free</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">
+              ${rBeds.map(b => `<button onclick="openAdminBedModal('${b.id}')" class="bed-tile border ${tileColors[b.status]} text-xs font-bold py-2 rounded-lg" title="${b.bedCode} (${b.status})">${b.bedNumber}</button>`).join("") || `<span class="col-span-5 text-xs text-slate-400">No matching beds</span>`}
+            </div>
+          </div>
+        `;
+      }
+      document.getElementById("a-rooms-grid").innerHTML = html;
+    }
+
+    function openAdminBedModal(bedId) {
+      const data = appData[session.hospitalId];
+      const b = data.beds.find(x => x.id === bedId);
+      if (!b) return;
+
+      if (b.status === "available") {
+        showModal(`Admit / Manage ${b.bedCode}`, `
+          <p class="text-xs text-slate-500 mb-3">Floor ${b.floor} • ${b.wardName} • Room ${b.roomNumber} • Tariff: <strong>₹${b.dailyRate}/day</strong></p>
+          <form onsubmit="admitPatient(event,'${b.id}')" class="space-y-3">
+            <div><label class="block text-xs font-semibold mb-1">Patient Name</label><input id="m-name" required class="w-full px-3 py-2 text-sm border rounded-xl" placeholder="Full name" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Age</label><input id="m-age" type="number" required value="35" class="w-full px-3 py-2 text-sm border rounded-xl" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Phone</label><input id="m-phone" required class="w-full px-3 py-2 text-sm border rounded-xl" placeholder="98XXXXXXXX" /></div>
+            </div>
+            <div><label class="block text-xs font-semibold mb-1">Condition / Diagnosis</label><input id="m-cond" required class="w-full px-3 py-2 text-sm border rounded-xl" placeholder="e.g., Viral Fever" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Daily Tariff (₹)</label><input id="m-rate" type="number" required value="${b.dailyRate}" class="w-full px-3 py-2 text-sm border rounded-xl" /></div>
+              <div><label class="block text-xs font-semibold mb-1">Deposit Paid (₹)</label><input id="m-paid" type="number" required value="0" class="w-full px-3 py-2 text-sm border rounded-xl" /></div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2">
+              <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Admit Patient</button>
+              <button type="button" onclick="setBedStatus('${b.id}','reserved')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold px-3.5 py-2.5 rounded-xl">Reserve</button>
+              <button type="button" onclick="setBedStatus('${b.id}','cleaning')" class="bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-bold px-3.5 py-2.5 rounded-xl">Mark Cleaning</button>
+            </div>
+          </form>
+        `);
+      } else if (b.status === "occupied") {
+        const p = b.patient || {};
+        const tot = calcBill(b), paid = Number(p.paidAmount || 0), bal = Math.max(0, tot - paid);
+        const freeBeds = data.beds.filter(x => x.status === "available").slice(0, 50);
+        showModal(`Occupied Bed ${b.bedCode}`, `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-sm space-y-1 mb-4">
+            <div><strong>Patient:</strong> ${p.name} (${p.age} yrs) • ${p.phone}</div>
+            <div><strong>Condition:</strong> ${p.condition} • <strong>Stay:</strong> ${p.days || 1} day(s) @ ₹${b.dailyRate}/d</div>
+            <div class="flex gap-4 pt-1 text-xs font-bold">
+              <span>Total: ₹${tot.toLocaleString("en-IN")}</span>
+              <span class="text-emerald-700">Paid: ₹${paid.toLocaleString("en-IN")}</span>
+              <span class="text-rose-600">Due: ₹${bal.toLocaleString("en-IN")}</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Add Charge (₹)</label>
+              <div class="flex gap-1.5"><input id="m-extra" type="number" class="w-full px-2.5 py-1.5 text-sm border rounded-lg" placeholder="₹" /><button onclick="addExtra('${b.id}')" class="bg-slate-800 text-white text-xs font-bold px-3 rounded-lg">Add</button></div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Record Payment (₹)</label>
+              <div class="flex gap-1.5"><input id="m-pay" type="number" class="w-full px-2.5 py-1.5 text-sm border rounded-lg" placeholder="₹" /><button onclick="addPay('${b.id}')" class="bg-emerald-700 text-white text-xs font-bold px-3 rounded-lg">Pay</button></div>
+            </div>
+          </div>
+          <div class="mb-4">
+            <label class="block text-xs font-semibold mb-1">Transfer to Empty Bed</label>
+            <div class="flex gap-1.5">
+              <select id="m-target" class="w-full px-2.5 py-1.5 text-xs border rounded-lg bg-white">
+                <option value="">-- Select Empty Bed --</option>
+                ${freeBeds.map(t => `<option value="${t.id}">Floor ${t.floor} • ${t.bedCode} (₹${t.dailyRate}/d)</option>`).join("")}
+              </select>
+              <button onclick="transferBed('${b.id}')" class="bg-blue-600 text-white text-xs font-bold px-3 rounded-lg">Transfer</button>
+            </div>
+          </div>
+          <div class="flex justify-between pt-3 border-t border-slate-200">
+            <button onclick="addDay('${b.id}')" class="border border-slate-300 text-xs font-bold px-3 py-2 rounded-xl hover:bg-slate-50">+1 Stay Day</button>
+            <button onclick="discharge('${b.id}')" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-xl">Discharge & Invoice</button>
+          </div>
+        `);
+      } else if (b.status === "reserved") {
+        showModal(`Reserved Bed ${b.bedCode}`, `
+          <p class="text-sm text-slate-600 mb-4">This bed is currently reserved.</p>
+          <div class="flex gap-2">
+            <button onclick="setBedStatus('${b.id}','available')" class="bg-teal-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Release to Available</button>
+            <button onclick="setBedStatus('${b.id}','cleaning')" class="bg-sky-100 text-sky-900 text-xs font-bold px-4 py-2.5 rounded-xl">Move to Cleaning</button>
+          </div>
+        `);
+      } else {
+        showModal(`Housekeeping — ${b.bedCode}`, `
+          <p class="text-sm text-slate-600 mb-4">This bed is awaiting sanitization.</p>
+          <button onclick="setBedStatus('${b.id}','available')" class="bg-teal-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">✓ Mark Clean & Available</button>
+        `);
+      }
+    }
+
+    function logAct(hId, action) {
+      appData[hId].logs.unshift({ time: new Date().toLocaleString(), staff: session.staffId, role: session.staffRole, action });
+      if (appData[hId].logs.length > 200) appData[hId].logs.pop();
+    }
+
+    async function admitPatient(e, bedId) {
+      e.preventDefault();
+      const hId = session.hospitalId;
+      const b = appData[hId].beds.find(x => x.id === bedId);
+      b.dailyRate = Number(document.getElementById("m-rate").value);
+      b.status = "occupied";
+      b.patient = {
+        name: document.getElementById("m-name").value.trim(),
+        age: Number(document.getElementById("m-age").value),
+        phone: document.getElementById("m-phone").value.trim(),
+        condition: document.getElementById("m-cond").value.trim(),
+        days: 1,
+        extraCharges: [],
+        paidAmount: Number(document.getElementById("m-paid").value || 0)
+      };
+      logAct(hId, `Admitted ${b.patient.name} to ${b.bedCode} (₹${b.dailyRate}/d)`);
+      await saveHospital(hId);
+      closeModal(); renderAdmin(); toast(`Admitted ${b.patient.name}`);
+    }
+
+    async function setBedStatus(bedId, status) {
+      const hId = session.hospitalId;
+      const b = appData[hId].beds.find(x => x.id === bedId);
+      b.status = status;
+      if (status !== "occupied") b.patient = null;
+      logAct(hId, `Set ${b.bedCode} to ${status.toUpperCase()}`);
+      await saveHospital(hId);
+      closeModal(); renderAdmin(); toast(`${b.bedCode} is now ${status}`);
+    }
+
+    async function addExtra(bedId) {
+      const amt = Number(document.getElementById("m-extra").value);
+      if (!amt || amt <= 0) return toast("Enter valid charge.");
+      const hId = session.hospitalId;
+      const b = appData[hId].beds.find(x => x.id === bedId);
+      b.patient.extraCharges.push({ desc: "Clinical Charge", amount: amt });
+      logAct(hId, `Added ₹${amt} charge to ${b.bedCode}`);
+      await saveHospital(hId); openAdminBedModal(bedId); renderAdmin();
+    }
+
+    async function addPay(bedId) {
+      const amt = Number(document.getElementById("m-pay").value);
+      if (!amt || amt <= 0) return toast("Enter valid payment.");
+      const hId = session.hospitalId;
+      const b = appData[hId].beds.find(x => x.id === bedId);
+      b.patient.paidAmount = Number(b.patient.paidAmount || 0) + amt;
+      logAct(hId, `Recorded ₹${amt} payment for ${b.bedCode}`);
+      await saveHospital(hId); openAdminBedModal(bedId); renderAdmin();
+    }
+
+    async function addDay(bedId) {
+      const hId = session.hospitalId;
+      const b = appData[hId].beds.find(x => x.id === bedId);
+      b.patient.days = Number(b.patient.days || 1) + 1;
+      logAct(hId, `Extended ${b.bedCode} stay to ${b.patient.days} days`);
+      await saveHospital(hId); openAdminBedModal(bedId); renderAdmin();
+    }
+
+    async function transferBed(fromId) {
+      const toId = document.getElementById("m-target").value;
+      if (!toId) return toast("Select a target bed.");
+      const hId = session.hospitalId;
+      const from = appData[hId].beds.find(x => x.id === fromId);
+      const to = appData[hId].beds.find(x => x.id === toId);
+      if (!to || to.status !== "available") return toast("Target bed not available.");
+      to.patient = from.patient; to.status = "occupied";
+      from.patient = null; from.status = "cleaning";
+      logAct(hId, `Transferred ${to.patient.name} from ${from.bedCode} to ${to.bedCode}`);
+      await saveHospital(hId); closeModal(); renderAdmin(); toast(`Transferred to ${to.bedCode}`);
+    }
+
+    async function discharge(bedId) {
+      const hId = session.hospitalId, h = getHosp(hId);
+      const b = appData[hId].beds.find(x => x.id === bedId);
+      const tot = calcBill(b), paid = Number(b.patient.paidAmount || 0);
+      const inv = {
+        no: `INV-${Date.now().toString().slice(-6)}`,
+        hospital: h.name, address: h.address, phone: h.phone,
+        patient: b.patient.name, bed: b.bedCode, ward: b.wardName,
+        days: b.patient.days || 1, rate: b.dailyRate,
+        extra: (b.patient.extraCharges || []).reduce((s, c) => s + Number(c.amount || 0), 0),
+        total: tot, paid, due: Math.max(0, tot - paid),
+        date: new Date().toLocaleString(), by: `${session.staffName} (${session.staffRole})`
+      };
+      appData[hId].invoices.unshift(inv);
+      logAct(hId, `Discharged ${inv.patient} (${inv.no}, ₹${tot})`);
+      b.patient = null; b.status = "cleaning";
+      await saveHospital(hId); renderAdmin(); showInvoice(inv);
+    }
+
+    function showInvoice(inv) {
+      showModal(`Hospital Invoice — ${inv.no}`, `
+        <div id="printable-invoice" class="border border-slate-200 rounded-xl p-4 text-sm">
+          <div class="border-b-2 border-teal-700 pb-2 mb-3">
+            <h4 class="font-extrabold text-teal-800 text-base">${inv.hospital}</h4>
+            <p class="text-xs text-slate-500">${inv.address} • ${inv.phone}</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs mb-3">
+            <div><strong>Invoice:</strong> ${inv.no}</div><div><strong>Date:</strong> ${inv.date}</div>
+            <div><strong>Patient:</strong> ${inv.patient}</div><div><strong>Bed:</strong> ${inv.bed} (${inv.ward})</div>
+          </div>
+          <table class="w-full text-xs border-t border-b border-slate-200 mb-3">
+            <tbody class="divide-y divide-slate-100">
+              <tr><td class="py-1.5">Bed Tariff (${inv.days}d × ₹${inv.rate})</td><td class="text-right py-1.5">₹${(inv.days*inv.rate).toLocaleString("en-IN")}</td></tr>
+              <tr><td class="py-1.5">Extra Clinical Charges</td><td class="text-right py-1.5">₹${inv.extra.toLocaleString("en-IN")}</td></tr>
+              <tr class="font-bold"><td class="py-1.5">Total Bill</td><td class="text-right py-1.5">₹${inv.total.toLocaleString("en-IN")}</td></tr>
+              <tr><td class="py-1.5">Paid</td><td class="text-right py-1.5">₹${inv.paid.toLocaleString("en-IN")}</td></tr>
+              <tr class="font-bold text-rose-700"><td class="py-1.5">Balance Due</td><td class="text-right py-1.5">₹${inv.due.toLocaleString("en-IN")}</td></tr>
+            </tbody>
+          </table>
+          <p class="text-[11px] text-slate-500">Authorized by: ${inv.by}</p>
+        </div>
+        <div class="flex justify-end gap-2 mt-4">
+          <button onclick="window.print()" class="bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-xl">Print Receipt</button>
+          <button onclick="closeModal()" class="border border-slate-300 text-xs font-bold px-4 py-2 rounded-xl">Close</button>
+        </div>
+      `);
+    }
+
+    function renderAdminBilling(data) {
+      const occ = data.beds.filter(b => b.status === "occupied" && b.patient);
+      document.getElementById("a-bills-tbody").innerHTML = occ.map(b => {
+        const tot = calcBill(b), paid = Number(b.patient.paidAmount || 0), bal = Math.max(0, tot - paid);
+        return `<tr><td class="px-4 py-3 font-semibold">${b.patient.name}</td><td class="px-4 py-3">${b.bedCode}</td><td class="px-4 py-3">₹${b.dailyRate} × ${b.patient.days||1}d</td><td class="px-4 py-3">₹${tot.toLocaleString("en-IN")}</td><td class="px-4 py-3 text-emerald-700">₹${paid.toLocaleString("en-IN")}</td><td class="px-4 py-3 text-rose-600 font-bold">₹${bal.toLocaleString("en-IN")}</td><td class="px-4 py-3"><button onclick="openAdminBedModal('${b.id}')" class="text-xs font-bold border px-2.5 py-1 rounded-lg hover:bg-slate-50">Manage</button></td></tr>`;
+      }).join("") || `<tr><td colspan="7" class="px-4 py-4 text-slate-400">No active bills.</td></tr>`;
+
+      document.getElementById("a-invoices-tbody").innerHTML = data.invoices.map((inv, i) => `
+        <tr><td class="px-4 py-3 font-bold">${inv.no}</td><td class="px-4 py-3">${inv.patient}</td><td class="px-4 py-3">${inv.bed}</td><td class="px-4 py-3">₹${inv.total.toLocaleString("en-IN")}</td><td class="px-4 py-3 text-xs">${inv.date}</td><td class="px-4 py-3"><button onclick="showInvoice(appData[session.hospitalId].invoices[${i}])" class="text-xs font-bold border px-2.5 py-1 rounded-lg hover:bg-slate-50">Print</button></td></tr>
+      `).join("") || `<tr><td colspan="6" class="px-4 py-4 text-slate-400">No discharged invoices yet.</td></tr>`;
+    }
+
+    function exportBillingCSV() {
+      const h = getHosp(session.hospitalId);
+      const occ = appData[h.id].beds.filter(b => b.status === "occupied" && b.patient);
+      let csv = "Hospital,Bed,Floor,Room,Patient,Days,DailyRateINR,TotalINR,PaidINR,BalanceINR\n";
+      occ.forEach(b => {
+        const tot = calcBill(b), paid = Number(b.patient.paidAmount || 0);
+        csv += `"${h.name}","${b.bedCode}",${b.floor},"${b.roomNumber}","${b.patient.name}",${b.patient.days||1},${b.dailyRate},${tot},${paid},${Math.max(0,tot-paid)}\n`;
+      });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = `${h.id}_billing.csv`;
+      a.click();
+      toast("CSV exported!");
+    }
+
+    function renderAdminAnalytics(data) {
+      const types = [
+        { k: "general", l: "10-Bed General Wards (180 Beds)" },
+        { k: "personal", l: "1-Bed Personal Private (9 Beds)" },
+        { k: "icu", l: "5-Bed Semi-Private / ICU (15 Beds)" }
+      ];
+      document.getElementById("a-analytics-types").innerHTML = types.map(t => {
+        const sub = data.beds.filter(b => b.roomType === t.k);
+        const occ = sub.filter(b => b.status === "occupied").length;
+        const pct = Math.round((occ / sub.length) * 100);
+        const rev = sub.filter(b => b.status === "occupied").reduce((s, b) => s + b.dailyRate, 0);
+        return `<div><div class="flex justify-between text-xs font-semibold mb-1"><span>${t.l}</span><span>${occ}/${sub.length} (${pct}%) • ₹${rev.toLocaleString("en-IN")}/d</span></div><div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-teal-600 rounded-full" style="width:${pct}%"></div></div></div>`;
+      }).join("");
+
+      document.getElementById("a-analytics-floors").innerHTML = [1, 2, 3].map(f => {
+        const sub = data.beds.filter(b => b.floor === f);
+        const occ = sub.filter(b => b.status === "occupied").length;
+        const free = sub.filter(b => b.status === "available").length;
+        const pct = Math.round((occ / sub.length) * 100);
+        return `<div><div class="flex justify-between text-xs font-semibold mb-1"><span>Floor ${f} (10 Rooms • 68 Beds)</span><span>${occ} Occ • <span class="text-emerald-600">${free} Free</span> (${pct}%)</span></div><div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-blue-600 rounded-full" style="width:${pct}%"></div></div></div>`;
+      }).join("");
+    }
+
+    function renderAdminHK(data) {
+      const cln = data.beds.filter(b => b.status === "cleaning");
+      document.getElementById("a-hk-tbody").innerHTML = cln.map(b => `
+        <tr><td class="px-4 py-3 font-bold">${b.bedCode}</td><td class="px-4 py-3">Floor ${b.floor} • Room ${b.roomNumber}</td><td class="px-4 py-3">${b.wardName}</td><td class="px-4 py-3"><span class="text-xs font-bold bg-sky-100 text-sky-800 px-2.5 py-0.5 rounded-full">Cleaning</span></td><td class="px-4 py-3"><button onclick="setBedStatus('${b.id}','available')" class="bg-teal-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">✓ Mark Clean</button></td></tr>
+      `).join("") || `<tr><td colspan="5" class="px-4 py-4 text-slate-400">Housekeeping queue is clear!</td></tr>`;
+    }
+
+    function renderAdminLogs(data) {
+      document.getElementById("a-logs-tbody").innerHTML = data.logs.map(l => `
+        <tr><td class="px-4 py-2.5 text-xs text-slate-500 whitespace-nowrap">${l.time}</td><td class="px-4 py-2.5 text-xs font-bold">${l.staff} (${l.role})</td><td class="px-4 py-2.5 text-xs">${l.action}</td></tr>
+      `).join("");
+    }
+
+    // ==================== CLOUD SYNC MODAL ====================
+    function openCloudModal() {
+      const existing = localStorage.getItem(FB_CFG_KEY) || "";
+      showModal("24/7 Cloud Sync (Firebase Firestore)", `
+        <p class="text-xs text-slate-500 mb-3">Paste your Firebase Web App config JSON to sync bed updates live across all phones and PCs 24/7. Leave blank for instant Local Real-Time Sync.</p>
+        <textarea id="fb-json" rows="6" class="w-full p-3 text-xs font-mono border border-slate-300 rounded-xl" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'>${existing}</textarea>
+        <div class="flex justify-end gap-2 mt-3">
+          <button onclick="localStorage.removeItem(FB_CFG_KEY);location.reload();" class="border px-3 py-2 text-xs font-bold rounded-xl">Reset to Local</button>
+          <button onclick="saveCloudCfg()" class="bg-teal-700 text-white px-4 py-2 text-xs font-bold rounded-xl">Save & Connect</button>
+        </div>
+      `);
+    }
+
+    function saveCloudCfg() {
+      try {
+        const parsed = JSON.parse(document.getElementById("fb-json").value.trim());
+        if (!parsed.apiKey || !parsed.projectId) throw new Error();
+        localStorage.setItem(FB_CFG_KEY, JSON.stringify(parsed, null, 2));
+        closeModal(); toast("Connecting to Firebase..."); initFirebaseIfConfigured();
+      } catch { toast("Invalid Firebase JSON config."); }
+    }
+
+    // ==================== UI UTILS ====================
+    function showModal(title, html) {
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-body").innerHTML = html;
+      document.getElementById("app-modal").classList.remove("hidden");
+    }
+    function closeModal() { document.getElementById("app-modal").classList.add("hidden"); }
+    let tTimer = null;
+    function toast(msg) {
+      const el = document.getElementById("app-toast");
+      el.textContent = msg; el.classList.remove("hidden");
+      clearTimeout(tTimer); tTimer = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    // ==================== BOOT ====================
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("s-login-hospital").innerHTML = `<option value="">-- Select Your Hospital --</option>` + HOSPITALS.map(h => `<option value="${h.id}">${h.name}</option>`).join("");
+      loadData();
+      initFirebaseIfConfigured();
+      try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch { session = null; }
+      renderRoute();
+      if (channel) channel.onmessage = () => { loadData(); renderRoute(); };
+    });
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
