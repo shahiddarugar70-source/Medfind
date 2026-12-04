@@ -1,0 +1,106 @@
+{
+  "version": "2.0.0",
+  "floorLayout": {
+    "floorsPerHospital": 3,
+    "roomsPerFloor": 10,
+    "bedsPerFloor": 68,
+    "bedsPerHospital": 204,
+    "roomBreakdown": [
+      {
+        "rooms": "X01-X06",
+        "count": 6,
+        "bedsPerRoom": 10,
+        "type": "general",
+        "label": "10-Bed General Ward"
+      },
+      {
+        "rooms": "X07-X09",
+        "count": 3,
+        "bedsPerRoom": 1,
+        "type": "personal",
+        "label": "1-Bed Personal Private Room"
+      },
+      {
+        "rooms": "X10",
+        "count": 1,
+        "bedsPerRoom": 5,
+        "type": "icu",
+        "label": "5-Bed Semi-Private / ICU Room"
+      }
+    ]
+  },
+  "hospitals": [
+    {
+      "id": "bapuji",
+      "name": "Bapuji Hospital",
+      "address": "MCC B Block, Davanagere, Karnataka 577004",
+      "phone": "+91 8192-231212",
+      "type": "Teaching & Multi-Specialty",
+      "rates": {
+        "general": 800,
+        "personal": 3200,
+        "icu": 5500
+      }
+    },
+    {
+      "id": "ssims",
+      "name": "SSIMS\u2013SPARSH Hospital",
+      "address": "NH-4 Bypass Road, Davanagere, Karnataka 577005",
+      "phone": "+91 8192-266300",
+      "type": "Super Specialty & Trauma",
+      "rates": {
+        "general": 1200,
+        "personal": 4500,
+        "icu": 7500
+      }
+    },
+    {
+      "id": "narayana",
+      "name": "SS Narayana Health Super Specialty Centre",
+      "address": "Jnanashankara, NH-4, Davanagere, Karnataka 577005",
+      "phone": "+91 8192-266400",
+      "type": "Cardiac & Super Specialty",
+      "rates": {
+        "general": 1400,
+        "personal": 5000,
+        "icu": 8500
+      }
+    },
+    {
+      "id": "chigateri",
+      "name": "Chigateri District Hospital",
+      "address": "PB Road, Near Bus Stand, Davanagere, Karnataka 577002",
+      "phone": "+91 8192-230108",
+      "type": "Government District Hospital",
+      "rates": {
+        "general": 250,
+        "personal": 1200,
+        "icu": 2000
+      }
+    },
+    {
+      "id": "vishwas",
+      "name": "Vishwas Super Speciality Hospital",
+      "address": "Vidyanagar, Davanagere, Karnataka 577005",
+      "phone": "+91 8192-244555",
+      "type": "Multi-Specialty Hospital",
+      "rates": {
+        "general": 1000,
+        "personal": 3800,
+        "icu": 6200
+      }
+    },
+    {
+      "id": "citycentral",
+      "name": "City Central Hospital",
+      "address": "PJ Extension, Davanagere, Karnataka 577002",
+      "phone": "+91 8192-221888",
+      "type": "General & Emergency Care",
+      "rates": {
+        "general": 900,
+        "personal": 3500,
+        "icu": 5800
+      }
+    }
+  ]
+}
